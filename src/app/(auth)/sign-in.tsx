@@ -1,7 +1,7 @@
 import { useClerk, useSignIn } from '@clerk/expo';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
 import { Link, type Href, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthErrorBanner, OrDivider, PrimaryButton, SecondaryButton } from '@/components/auth/AuthButtons';
@@ -23,6 +23,7 @@ export default function SignInScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isHostedLoading, setIsHostedLoading] = useState(false);
+  const completedCredentialsRef = useRef<{ email: string; password: string } | null>(null);
 
   const handleSignIn = async () => {
     if (!signIn || isSubmitting) return;
@@ -37,6 +38,19 @@ export default function SignInScreen() {
     setIsSubmitting(true);
 
     try {
+      const isSameCompletedAttempt =
+        completedCredentialsRef.current?.email === trimmedEmail &&
+        completedCredentialsRef.current?.password === password;
+
+      if (signIn.status === 'complete' && !isSameCompletedAttempt) {
+        const { error: resetError } = await signIn.reset();
+        if (resetError) {
+          setErrorMessage(getClerkErrorMessage(resetError, 'Unable to start a new sign-in attempt. Please try again.'));
+          return;
+        }
+        completedCredentialsRef.current = null;
+      }
+
       if (signIn.status !== 'complete') {
         const { error } = await signIn.password({
           emailAddress: trimmedEmail,
@@ -50,6 +64,8 @@ export default function SignInScreen() {
       }
 
       if (signIn.status === 'complete') {
+        completedCredentialsRef.current = { email: trimmedEmail, password };
+
         const { error: finalizeError } = await signIn.finalize({
           navigate: ({ session, decorateUrl }) => {
             if (session?.currentTask) return;
@@ -59,8 +75,11 @@ export default function SignInScreen() {
 
         if (finalizeError) {
           setErrorMessage(getClerkErrorMessage(finalizeError, 'Could not activate your session. Please try again.'));
+        } else {
+          completedCredentialsRef.current = null;
         }
       } else {
+        completedCredentialsRef.current = null;
         setErrorMessage('Additional verification is required. Try continuing with browser sign-in.');
       }
     } catch (err) {
