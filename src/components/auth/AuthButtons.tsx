@@ -17,6 +17,8 @@ export function PrimaryButton({ label, onPress, loading = false, disabled = fals
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.primaryButton,
         isDisabled && styles.buttonDisabled,
@@ -48,6 +50,8 @@ export function SecondaryButton({ label, onPress, loading = false, disabled = fa
     <Pressable
       onPress={onPress}
       disabled={isDisabled}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: isDisabled, busy: loading }}
       style={({ pressed }) => [
         styles.secondaryButton,
         isDisabled && styles.buttonDisabled,
@@ -84,7 +88,10 @@ export function AuthErrorBanner({ message }: { message: string | null }) {
   }
 
   return (
-    <View style={styles.errorBanner}>
+    <View
+      style={styles.errorBanner}
+      accessibilityRole="alert"
+      accessibilityLiveRegion="assertive">
       <Text style={styles.errorBannerText}>{message}</Text>
     </View>
   );

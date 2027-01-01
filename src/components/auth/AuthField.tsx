@@ -37,6 +37,7 @@ export function AuthField({
         ]}>
         <TextInput
           {...inputProps}
+          accessibilityLabel={inputProps.accessibilityLabel ?? label}
           secureTextEntry={isPassword && !isPasswordVisible}
           placeholderTextColor="#64748B"
           onFocus={(e) => {
@@ -52,6 +53,8 @@ export function AuthField({
         {isPassword ? (
           <Pressable
             onPress={() => setIsPasswordVisible((prev) => !prev)}
+            accessibilityRole="button"
+            accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
             hitSlop={8}
             style={styles.toggleButton}>
             <Text style={styles.toggleText}>{isPasswordVisible ? 'Hide' : 'Show'}</Text>

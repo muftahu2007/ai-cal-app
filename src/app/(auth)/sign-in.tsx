@@ -1,8 +1,8 @@
-import { useSignIn } from '@clerk/expo';
+import { useClerk, useSignIn } from '@clerk/expo';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
 import { Link, type Href, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthErrorBanner, OrDivider, PrimaryButton, SecondaryButton } from '@/components/auth/AuthButtons';
 import { AuthField } from '@/components/auth/AuthField';
@@ -14,6 +14,7 @@ import { getClerkErrorMessage } from '@/lib/clerkErrors';
  */
 export default function SignInScreen() {
   const { signIn } = useSignIn();
+  const { redirectToSignIn } = useClerk();
   const { startHostedAuth } = useHostedAuth();
   const router = useRouter();
 
@@ -36,23 +37,29 @@ export default function SignInScreen() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await signIn.password({
-        emailAddress: trimmedEmail,
-        password,
-      });
+      if (signIn.status !== 'complete') {
+        const { error } = await signIn.password({
+          emailAddress: trimmedEmail,
+          password,
+        });
 
-      if (error) {
-        setErrorMessage(getClerkErrorMessage(error, 'Invalid email or password.'));
-        return;
+        if (error) {
+          setErrorMessage(getClerkErrorMessage(error, 'Invalid email or password.'));
+          return;
+        }
       }
 
       if (signIn.status === 'complete') {
-        await signIn.finalize({
+        const { error: finalizeError } = await signIn.finalize({
           navigate: ({ session, decorateUrl }) => {
             if (session?.currentTask) return;
             router.replace(decorateUrl('/') as Href);
           },
         });
+
+        if (finalizeError) {
+          setErrorMessage(getClerkErrorMessage(finalizeError, 'Could not activate your session. Please try again.'));
+        }
       } else {
         setErrorMessage('Additional verification is required. Try continuing with browser sign-in.');
       }
@@ -70,6 +77,10 @@ export default function SignInScreen() {
     setIsHostedLoading(true);
 
     try {
+      if (Platform.OS === 'web') {
+        await redirectToSignIn();
+        return;
+      }
       await startHostedAuth({ mode: 'sign-in' });
     } catch (err) {
       setErrorMessage(getClerkErrorMessage(err, 'Browser sign-in was cancelled or failed.'));

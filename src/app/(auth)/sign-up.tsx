@@ -1,8 +1,8 @@
-import { useSignUp } from '@clerk/expo';
+import { useClerk, useSignUp } from '@clerk/expo';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthErrorBanner, OrDivider, PrimaryButton, SecondaryButton } from '@/components/auth/AuthButtons';
 import { AuthField } from '@/components/auth/AuthField';
@@ -14,10 +14,12 @@ import { getClerkErrorMessage } from '@/lib/clerkErrors';
  */
 export default function SignUpScreen() {
   const { signUp } = useSignUp();
+  const { redirectToSignUp } = useClerk();
   const { startHostedAuth } = useHostedAuth();
 
   const [firstName, setFirstName] = useState('');
   const [emailAddress, setEmailAddress] = useState('');
+  const [submittedEmail, setSubmittedEmail] = useState('');
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -57,6 +59,7 @@ export default function SignUpScreen() {
         return;
       }
 
+      setSubmittedEmail(trimmedEmail);
       setIsVerifying(true);
     } catch (err) {
       setErrorMessage(getClerkErrorMessage(err, 'Unable to sign up. Please try again.'));
@@ -78,16 +81,21 @@ export default function SignUpScreen() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await signUp.verifications.verifyEmailCode({
-        code: trimmedCode,
-      });
+      if (signUp.status !== 'complete') {
+        const { error } = await signUp.verifications.verifyEmailCode({
+          code: trimmedCode,
+        });
 
-      if (error) {
-        setErrorMessage(getClerkErrorMessage(error, 'Invalid or expired verification code.'));
-        return;
+        if (error) {
+          setErrorMessage(getClerkErrorMessage(error, 'Invalid or expired verification code.'));
+          return;
+        }
       }
 
-      await signUp.finalize();
+      const { error: finalizeError } = await signUp.finalize();
+      if (finalizeError) {
+        setErrorMessage(getClerkErrorMessage(finalizeError, 'Could not activate your session. Please try again.'));
+      }
     } catch (err) {
       setErrorMessage(getClerkErrorMessage(err, 'Verification failed. Please try again.'));
     } finally {
@@ -120,6 +128,10 @@ export default function SignUpScreen() {
     setIsHostedLoading(true);
 
     try {
+      if (Platform.OS === 'web') {
+        await redirectToSignUp();
+        return;
+      }
       await startHostedAuth({ mode: 'sign-up' });
     } catch (err) {
       setErrorMessage(getClerkErrorMessage(err, 'Browser sign-up was cancelled or failed.'));
@@ -132,7 +144,7 @@ export default function SignUpScreen() {
     return (
       <AuthScreenLayout
         title="Verify your email"
-        subtitle={`We sent a 6-digit verification code to ${emailAddress.trim()}.`}>
+        subtitle={`We sent a 6-digit verification code to ${submittedEmail}.`}>
         <AuthErrorBanner message={errorMessage} />
 
         <AuthField
@@ -161,8 +173,10 @@ export default function SignUpScreen() {
         <Pressable
           onPress={() => {
             setIsVerifying(false);
+            setSubmittedEmail('');
             setErrorMessage(null);
           }}
+          accessibilityRole="button"
           style={styles.backLinkButton}>
           <Text style={styles.footerLink}>Use a different email</Text>
         </Pressable>
