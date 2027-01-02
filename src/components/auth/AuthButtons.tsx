@@ -8,7 +8,7 @@ interface PrimaryButtonProps {
 }
 
 /**
- * Primary action button for authentication forms.
+ * Primary blue action button for authentication forms.
  */
 export function PrimaryButton({ label, onPress, loading = false, disabled = false }: PrimaryButtonProps) {
   const isDisabled = disabled || loading;
@@ -25,7 +25,7 @@ export function PrimaryButton({ label, onPress, loading = false, disabled = fals
         pressed && !isDisabled && styles.primaryButtonPressed,
       ]}>
       {loading ? (
-        <ActivityIndicator color="#052E16" />
+        <ActivityIndicator color="#FFFFFF" />
       ) : (
         <Text style={styles.primaryButtonText}>{label}</Text>
       )}
@@ -38,12 +38,19 @@ interface SecondaryButtonProps {
   onPress: () => void;
   loading?: boolean;
   disabled?: boolean;
+  showGoogleBadge?: boolean;
 }
 
 /**
- * Outlined secondary button for hosted/social sign-in or secondary actions.
+ * Outlined secondary button for Google OAuth or secondary actions.
  */
-export function SecondaryButton({ label, onPress, loading = false, disabled = false }: SecondaryButtonProps) {
+export function SecondaryButton({
+  label,
+  onPress,
+  loading = false,
+  disabled = false,
+  showGoogleBadge = false,
+}: SecondaryButtonProps) {
   const isDisabled = disabled || loading;
 
   return (
@@ -58,18 +65,25 @@ export function SecondaryButton({ label, onPress, loading = false, disabled = fa
         pressed && !isDisabled && styles.secondaryButtonPressed,
       ]}>
       {loading ? (
-        <ActivityIndicator color="#E2E8F0" />
+        <ActivityIndicator color="#0F172A" />
       ) : (
-        <Text style={styles.secondaryButtonText}>{label}</Text>
+        <View style={styles.secondaryContent}>
+          {showGoogleBadge ? (
+            <View style={styles.googleBadge}>
+              <Text style={styles.googleBadgeText}>G</Text>
+            </View>
+          ) : null}
+          <Text style={styles.secondaryButtonText}>{label}</Text>
+        </View>
       )}
     </Pressable>
   );
 }
 
 /**
- * Horizontal "OR" divider between email/password and browser/social auth.
+ * Horizontal divider between email/password and social auth.
  */
-export function OrDivider({ label = 'or' }: { label?: string }) {
+export function OrDivider({ label = 'or continue with' }: { label?: string }) {
   return (
     <View style={styles.dividerRow}>
       <View style={styles.dividerLine} />
@@ -99,36 +113,54 @@ export function AuthErrorBanner({ message }: { message: string | null }) {
 
 const styles = StyleSheet.create({
   primaryButton: {
-    backgroundColor: '#10B981',
+    backgroundColor: '#007AFF',
     borderRadius: 12,
-    paddingVertical: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 4,
   },
   primaryButtonPressed: {
-    backgroundColor: '#059669',
+    backgroundColor: '#0062CC',
   },
   primaryButtonText: {
-    color: '#052E16',
-    fontSize: 15,
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '700',
   },
   secondaryButton: {
-    backgroundColor: '#0B1117',
+    backgroundColor: '#FFFFFF',
     borderWidth: 1,
-    borderColor: '#2B3B4E',
+    borderColor: '#E2E8F0',
     borderRadius: 12,
-    paddingVertical: 13,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
   },
   secondaryButtonPressed: {
-    backgroundColor: '#16202C',
+    backgroundColor: '#F8FAFC',
+  },
+  secondaryContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  googleBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  googleBadgeText: {
+    color: '#0F172A',
+    fontSize: 13,
+    fontWeight: '800',
   },
   secondaryButtonText: {
-    color: '#E2E8F0',
-    fontSize: 14,
+    color: '#0F172A',
+    fontSize: 15,
     fontWeight: '600',
   },
   buttonDisabled: {
@@ -138,31 +170,29 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    marginVertical: 2,
+    marginVertical: 4,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: '#1E293B',
+    backgroundColor: '#E2E8F0',
   },
   dividerText: {
     color: '#64748B',
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.8,
+    fontSize: 13,
+    fontWeight: '500',
   },
   errorBanner: {
-    backgroundColor: 'rgba(239, 68, 68, 0.14)',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: 'rgba(239, 68, 68, 0.4)',
+    borderColor: '#FECACA',
     borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
   },
   errorBannerText: {
-    color: '#FCA5A5',
+    color: '#B91C1C',
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });

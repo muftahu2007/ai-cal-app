@@ -18,7 +18,30 @@ This is an [Expo](https://expo.dev) project created with [`create-expo-app`](htt
    EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_your_key_here
    ```
 
-3. Start the app
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5fec7633e850707a15cc4c1997adce475d9209da9cbc7b991c7e827f26de1590 -->
+
+   Set `EXPO_PUBLIC_FIREBASE_PROJECT_ID` in the same file. Profile sync calls the
+   `syncProfile` HTTPS function in `us-central1` for that project.
+
+3. Configure profile sync once per Firebase project with Firestore enabled.
+   Use Node 22 and the Firebase CLI. Select the project with `firebase use <project-id>`.
+   Enter the matching Clerk application's secret at the prompt; keep it out of the app.
+
+   ```bash
+   npm ci --prefix functions
+   firebase functions:secrets:set CLERK_SECRET_KEY
+   firebase deploy --only firestore:rules,functions:syncProfile
+   ```
+
+   The function uses its runtime identity for Firestore transactions. Grant it
+   Firestore data access. The included rules deny all client access; reconcile
+   any unrelated collection rules before deploying to a shared database.
+
+4. Start the app
+
+<!-- /coderabbit-ai-generated:v1 -->
 
    ```bash
    npx expo start

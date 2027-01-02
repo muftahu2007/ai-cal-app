@@ -1,4 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseOptions } from 'firebase/app';
+import { getFirestore, initializeFirestore, type Firestore } from 'firebase/firestore';
+import { Platform } from 'react-native';
 
 const firebaseConfig: FirebaseOptions = {
   apiKey: process.env.EXPO_PUBLIC_FIREBASE_API_KEY,
@@ -13,3 +15,23 @@ const firebaseConfig: FirebaseOptions = {
  * Shared Firebase app instance initialized from EXPO_PUBLIC_FIREBASE_* env vars.
  */
 export const firebaseApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+
+function createFirestoreInstance(): Firestore {
+  if (Platform.OS === 'web') {
+    return getFirestore(firebaseApp);
+  }
+
+  try {
+    // React Native's XHR/fetch transport does not reliably support Firestore WebChannel streaming.
+    return initializeFirestore(firebaseApp, {
+      experimentalForceLongPolling: true,
+    });
+  } catch {
+    return getFirestore(firebaseApp);
+  }
+}
+
+/**
+ * Shared Cloud Firestore database instance.
+ */
+export const db = createFirestoreInstance();

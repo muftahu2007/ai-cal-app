@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { SecondaryButton } from '@/components/auth/AuthButtons';
+import { useSyncUserToFirestore } from '@/hooks/useSyncUserToFirestore';
 
 /**
  * Authenticated home screen placeholder for AI Cal Track.
@@ -10,8 +11,18 @@ import { SecondaryButton } from '@/components/auth/AuthButtons';
 export default function HomeScreen() {
   const { user } = useUser();
   const { signOut } = useClerk();
+  const { status: syncStatus, error: syncError, retry: retrySync } = useSyncUserToFirestore();
 
   const displayName = user?.firstName ?? user?.primaryEmailAddress?.emailAddress ?? 'there';
+
+  const syncLabel =
+    syncStatus === 'synced'
+      ? 'Profile synced to Firestore'
+      : syncStatus === 'syncing'
+        ? 'Syncing profile to Firestore...'
+        : syncStatus === 'error'
+          ? `Firestore sync error: ${syncError ?? 'Unknown error'}`
+          : null;
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -23,6 +34,14 @@ export default function HomeScreen() {
             Your Clerk session is active and protected routes are working. You&apos;re ready to
             build the AI calorie tracker dashboard here.
           </Text>
+          {syncLabel ? (
+            <Text style={[styles.syncText, syncStatus === 'error' && styles.syncErrorText]}>
+              {syncLabel}
+            </Text>
+          ) : null}
+          {syncStatus === 'error' ? (
+            <SecondaryButton label="Retry Firestore Sync" onPress={retrySync} />
+          ) : null}
           <SecondaryButton label="Sign Out" onPress={() => signOut()} />
         </View>
       </View>
@@ -72,5 +91,12 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: '#94A3B8',
     marginBottom: 6,
+  },
+  syncText: {
+    fontSize: 13,
+    color: '#6EE7B7',
+  },
+  syncErrorText: {
+    color: '#FCA5A5',
   },
 });

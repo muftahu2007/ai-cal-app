@@ -1,12 +1,12 @@
-import { useClerk, useSignUp } from '@clerk/expo';
-import { useHostedAuth } from '@clerk/expo/hosted-auth';
+import { useSignUp } from '@clerk/expo';
 import { Link } from 'expo-router';
 import { useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthErrorBanner, OrDivider, PrimaryButton, SecondaryButton } from '@/components/auth/AuthButtons';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { useSocialAuth } from '@/hooks/useSocialAuth';
 import { getClerkErrorMessage } from '@/lib/clerkErrors';
 
 /**
@@ -14,10 +14,9 @@ import { getClerkErrorMessage } from '@/lib/clerkErrors';
  */
 export default function SignUpScreen() {
   const { signUp } = useSignUp();
-  const { redirectToSignUp } = useClerk();
-  const { startHostedAuth } = useHostedAuth();
 
   const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
   const [emailAddress, setEmailAddress] = useState('');
   const [submittedEmail, setSubmittedEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -25,13 +24,20 @@ export default function SignUpScreen() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isHostedLoading, setIsHostedLoading] = useState(false);
+
+  const { isGoogleLoading, handleGoogleAuth } = useSocialAuth({
+    mode: 'sign-up',
+    onError: setErrorMessage,
+  });
+
+  const isAnySocialLoading = isGoogleLoading;
 
   const handleSignUp = async () => {
-    if (!signUp || isSubmitting) return;
+    if (!signUp || isSubmitting || isAnySocialLoading) return;
 
     const trimmedEmail = emailAddress.trim();
     const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
 
     if (!trimmedEmail || !password) {
       setErrorMessage('Please enter your email address and a password.');
@@ -46,6 +52,7 @@ export default function SignUpScreen() {
         emailAddress: trimmedEmail,
         password,
         ...(trimmedFirstName ? { firstName: trimmedFirstName } : {}),
+        ...(trimmedLastName ? { lastName: trimmedLastName } : {}),
       });
 
       if (error) {
@@ -121,25 +128,6 @@ export default function SignUpScreen() {
     }
   };
 
-  const handleHostedSignUp = async () => {
-    if (isHostedLoading || isSubmitting) return;
-
-    setErrorMessage(null);
-    setIsHostedLoading(true);
-
-    try {
-      if (Platform.OS === 'web') {
-        await redirectToSignUp();
-        return;
-      }
-      await startHostedAuth({ mode: 'sign-up' });
-    } catch (err) {
-      setErrorMessage(getClerkErrorMessage(err, 'Browser sign-up was cancelled or failed.'));
-    } finally {
-      setIsHostedLoading(false);
-    }
-  };
-
   if (isVerifying) {
     return (
       <AuthScreenLayout
@@ -186,26 +174,37 @@ export default function SignUpScreen() {
 
   return (
     <AuthScreenLayout
-      title="Create your account"
-      subtitle="Start tracking calories, macros, and AI-powered meal logs in seconds.">
+      title="Create Account"
+      subtitle="Sign up to get started">
       <AuthErrorBanner message={errorMessage} />
 
-      <AuthField
-        label="First Name (optional)"
-        value={firstName}
-        onChangeText={setFirstName}
-        placeholder="Alex"
-        autoCapitalize="words"
-        autoComplete="given-name"
-        textContentType="givenName"
-        returnKeyType="next"
-      />
+      <View style={styles.nameRow}>
+        <AuthField
+          value={firstName}
+          onChangeText={setFirstName}
+          placeholder="First Name"
+          autoCapitalize="words"
+          autoComplete="given-name"
+          textContentType="givenName"
+          returnKeyType="next"
+          containerStyle={styles.nameField}
+        />
+        <AuthField
+          value={lastName}
+          onChangeText={setLastName}
+          placeholder="Last Name"
+          autoCapitalize="words"
+          autoComplete="family-name"
+          textContentType="familyName"
+          returnKeyType="next"
+          containerStyle={styles.nameField}
+        />
+      </View>
 
       <AuthField
-        label="Email"
         value={emailAddress}
         onChangeText={setEmailAddress}
-        placeholder="you@example.com"
+        placeholder="Email Address"
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -214,10 +213,9 @@ export default function SignUpScreen() {
       />
 
       <AuthField
-        label="Password"
         value={password}
         onChangeText={setPassword}
-        placeholder="Create a strong password"
+        placeholder="Password"
         isPassword
         autoCapitalize="none"
         autoComplete="new-password"
@@ -227,10 +225,10 @@ export default function SignUpScreen() {
       />
 
       <PrimaryButton
-        label="Create Account"
+        label="Sign Up"
         onPress={handleSignUp}
         loading={isSubmitting}
-        disabled={isHostedLoading}
+        disabled={isAnySocialLoading}
       />
 
       {/* Required for sign-up flows on Expo web; ignored on native */}
@@ -239,17 +237,18 @@ export default function SignUpScreen() {
       <OrDivider />
 
       <SecondaryButton
-        label="Continue with Browser / Social"
-        onPress={handleHostedSignUp}
-        loading={isHostedLoading}
+        label="Sign in with Google"
+        onPress={handleGoogleAuth}
+        loading={isGoogleLoading}
         disabled={isSubmitting}
+        showGoogleBadge
       />
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>Already have an account? </Text>
         <Link href="./sign-in" asChild>
           <Pressable hitSlop={8}>
-            <Text style={styles.footerLink}>Sign in</Text>
+            <Text style={styles.footerLink}>Sign In</Text>
           </Pressable>
         </Link>
       </View>
@@ -258,18 +257,25 @@ export default function SignUpScreen() {
 }
 
 const styles = StyleSheet.create({
+  nameRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  nameField: {
+    flex: 1,
+  },
   footer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
   },
   footerText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 14,
   },
   footerLink: {
-    color: '#6EE7B7',
+    color: '#007AFF',
     fontSize: 14,
     fontWeight: '700',
   },

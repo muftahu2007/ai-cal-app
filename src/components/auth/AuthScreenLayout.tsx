@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import type { PropsWithChildren } from 'react';
 import {
   KeyboardAvoidingView,
@@ -15,7 +16,7 @@ interface AuthScreenLayoutProps extends PropsWithChildren {
 }
 
 /**
- * Shared responsive container for authentication screens with brand header and keyboard handling.
+ * Shared responsive container for authentication screens with centered logo, header, and keyboard handling.
  */
 export function AuthScreenLayout({ title, subtitle, children }: AuthScreenLayoutProps) {
   return (
@@ -28,9 +29,12 @@ export function AuthScreenLayout({ title, subtitle, children }: AuthScreenLayout
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}>
           <View style={styles.inner}>
-            <View style={styles.brandBadge}>
-              <View style={styles.brandDot} />
-              <Text style={styles.brandText}>AI Cal Track</Text>
+            <View style={styles.logoWrapper}>
+              <Image
+                source={require('../../../assets/images/icon.png')}
+                style={styles.logo}
+                contentFit="cover"
+              />
             </View>
 
             <View style={styles.header}>
@@ -38,7 +42,7 @@ export function AuthScreenLayout({ title, subtitle, children }: AuthScreenLayout
               <Text style={styles.subtitle}>{subtitle}</Text>
             </View>
 
-            <View style={styles.card}>{children}</View>
+            <View style={styles.form}>{children}</View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -49,7 +53,7 @@ export function AuthScreenLayout({ title, subtitle, children }: AuthScreenLayout
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#0B1117',
+    backgroundColor: '#FFFFFF',
   },
   flex: {
     flex: 1,
@@ -57,60 +61,46 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 28,
+    paddingHorizontal: 24,
+    paddingVertical: 32,
   },
   inner: {
     width: '100%',
-    maxWidth: 440,
+    maxWidth: 420,
     alignSelf: 'center',
   },
-  brandBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(16, 185, 129, 0.14)',
-    borderColor: 'rgba(16, 185, 129, 0.35)',
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginBottom: 18,
+  logoWrapper: {
+    alignSelf: 'center',
+    width: 72,
+    height: 72,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#0F172A',
+    marginBottom: 20,
   },
-  brandDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-    marginRight: 8,
-  },
-  brandText: {
-    color: '#6EE7B7',
-    fontSize: 13,
-    fontWeight: '700',
-    letterSpacing: 0.4,
+  logo: {
+    width: '100%',
+    height: '100%',
   },
   header: {
-    marginBottom: 22,
+    alignItems: 'center',
+    marginBottom: 26,
   },
   title: {
     fontSize: 28,
     fontWeight: '800',
-    color: '#F8FAFC',
+    color: '#0F172A',
     letterSpacing: -0.5,
     marginBottom: 6,
+    textAlign: 'center',
   },
   subtitle: {
     fontSize: 15,
     lineHeight: 22,
-    color: '#94A3B8',
+    color: '#64748B',
+    textAlign: 'center',
   },
-  card: {
-    backgroundColor: '#111923',
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: '#1E293B',
-    padding: 20,
+  form: {
     gap: 14,
   },
 });

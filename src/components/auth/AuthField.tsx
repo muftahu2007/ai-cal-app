@@ -5,30 +5,34 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
   type TextInputProps,
+  type ViewStyle,
 } from 'react-native';
 
 interface AuthFieldProps extends Omit<TextInputProps, 'style'> {
-  label: string;
+  label?: string;
   isPassword?: boolean;
   error?: string;
+  containerStyle?: StyleProp<ViewStyle>;
 }
 
 /**
- * Labeled form input with focus styling and optional password visibility toggle.
+ * Form input with focus styling and optional password visibility toggle.
  */
 export function AuthField({
   label,
   isPassword = false,
   error,
+  containerStyle,
   ...inputProps
 }: AuthFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.label}>{label}</Text>
+    <View style={[styles.container, containerStyle]}>
+      {label ? <Text style={styles.label}>{label}</Text> : null}
       <View
         style={[
           styles.inputWrapper,
@@ -37,9 +41,9 @@ export function AuthField({
         ]}>
         <TextInput
           {...inputProps}
-          accessibilityLabel={inputProps.accessibilityLabel ?? label}
+          accessibilityLabel={inputProps.accessibilityLabel ?? label ?? inputProps.placeholder}
           secureTextEntry={isPassword && !isPasswordVisible}
-          placeholderTextColor="#64748B"
+          placeholderTextColor="#94A3B8"
           onFocus={(e) => {
             setIsFocused(true);
             inputProps.onFocus?.(e);
@@ -73,40 +77,41 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#CBD5E1',
+    color: '#334155',
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#0B1117',
+    backgroundColor: '#F1F5F9',
     borderWidth: 1,
-    borderColor: '#243244',
+    borderColor: '#E2E8F0',
     borderRadius: 12,
     paddingHorizontal: 14,
   },
   inputWrapperFocused: {
-    borderColor: '#10B981',
+    borderColor: '#007AFF',
+    backgroundColor: '#FFFFFF',
   },
   inputWrapperError: {
     borderColor: '#EF4444',
   },
   input: {
     flex: 1,
-    color: '#F8FAFC',
+    color: '#0F172A',
     fontSize: 15,
-    paddingVertical: 13,
+    paddingVertical: 14,
   },
   toggleButton: {
     paddingLeft: 10,
     paddingVertical: 4,
   },
   toggleText: {
-    color: '#6EE7B7',
+    color: '#007AFF',
     fontSize: 13,
     fontWeight: '600',
   },
   errorText: {
-    color: '#FCA5A5',
+    color: '#DC2626',
     fontSize: 12,
   },
 });
