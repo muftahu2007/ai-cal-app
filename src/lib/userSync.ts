@@ -1,42 +1,15 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-
-import { db } from '@/lib/firebase';
-
-export interface ClerkUserLike {
-  id: string;
-  primaryEmailAddress?: { emailAddress?: string | null } | null;
-  firstName?: string | null;
-  lastName?: string | null;
-  fullName?: string | null;
-  imageUrl?: string | null;
-}
-
-/**
- * Creates or updates the user's profile document in Cloud Firestore at `users/{clerkUserId}`.
- * Preserves existing fields (such as future calorie goals) using merge writes.
- */
-export async function syncClerkUserToFirestore(user: ClerkUserLike): Promise<'created' | 'updated'> {
-  const userRef = doc(db, 'users', user.id);
-  const existing = await getDoc(userRef);
-
-  const profileData = {
-    clerkId: user.id,
-    email: user.primaryEmailAddress?.emailAddress ?? null,
-    firstName: user.firstName ?? null,
-    lastName: user.lastName ?? null,
-    fullName: user.fullName ?? null,
-    imageUrl: user.imageUrl ?? null,
-    updatedAt: serverTimestamp(),
-  };
-
-  if (!existing.exists()) {
-    await setDoc(userRef, {
-      ...profileData,
-      createdAt: serverTimestamp(),
-    });
-    return 'created';
+/** The function derives the profile and document ID from the verified session. */
+export async function syncClerkUserToFirestore(token: string | null): Promise<void> {
+  const projectId = process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID;
+  if (!projectId || !token) {
+    throw new Error('Profile sync requires a Firebase project and an active session.');
   }
 
-  await setDoc(userRef, profileData, { merge: true });
-  return 'updated';
+  const response = await fetch(`https://us-central1-${projectId}.cloudfunctions.net/syncProfile`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (response.status !== 204) {
+    throw new Error('Could not sync your profile. Please try again.');
+  }
 }

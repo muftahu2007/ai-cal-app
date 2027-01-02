@@ -1,6 +1,6 @@
 import { ClerkProvider, useAuth } from '@clerk/expo';
 import { tokenCache } from '@clerk/expo/token-cache';
-import { SplashScreen, Stack } from 'expo-router';
+import { SplashScreen, Stack, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
@@ -45,10 +45,12 @@ function RootNavigator() {
  * Root application layout providing Clerk authentication state and protected route stacks.
  */
 export default function RootLayout() {
+  const [group] = useSegments();
+
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <FirestoreSyncProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={group === '(auth)' ? 'dark' : 'light'} />
         <RootNavigator />
       </FirestoreSyncProvider>
     </ClerkProvider>

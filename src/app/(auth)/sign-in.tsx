@@ -22,12 +22,12 @@ export default function SignInScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const completedCredentialsRef = useRef<{ email: string; password: string } | null>(null);
 
-  const { isGoogleLoading, handleGoogleAuth } = useSocialAuth({
+  const { isGoogleLoading, isHostedLoading, handleGoogleAuth, handleHostedAuth } = useSocialAuth({
     mode: 'sign-in',
     onError: setErrorMessage,
   });
 
-  const isAnySocialLoading = isGoogleLoading;
+  const isAnySocialLoading = isGoogleLoading || isHostedLoading;
 
   const handleSignIn = async () => {
     if (!signIn || isSubmitting || isAnySocialLoading) return;
@@ -135,8 +135,15 @@ export default function SignInScreen() {
         label="Sign in with Google"
         onPress={handleGoogleAuth}
         loading={isGoogleLoading}
-        disabled={isSubmitting}
+        disabled={isSubmitting || isHostedLoading}
         showGoogleBadge
+      />
+
+      <SecondaryButton
+        label="Sign in with browser"
+        onPress={handleHostedAuth}
+        loading={isHostedLoading}
+        disabled={isSubmitting || isGoogleLoading}
       />
 
       <View style={styles.footer}>

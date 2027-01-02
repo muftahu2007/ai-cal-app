@@ -1,4 +1,4 @@
-import { useUser } from '@clerk/expo';
+import { useSession } from '@clerk/expo';
 import {
   createContext,
   createElement,
@@ -31,13 +31,15 @@ const FirestoreSyncContext = createContext<FirestoreSyncContextValue | null>(nul
  * Global provider that syncs any signed-in Clerk user into Firestore (`users/{user.id}`).
  */
 export function FirestoreSyncProvider({ children }: PropsWithChildren) {
-  const { isLoaded, isSignedIn, user } = useUser();
+  const { session } = useSession();
+  const user = session?.user;
   const [result, setResult] = useState<SyncResultState | null>(null);
   const [attempt, setAttempt] = useState(0);
 
   const syncKey =
-    isLoaded && isSignedIn && user
+    session && user
       ? [
+          session.id,
           user.id,
           user.primaryEmailAddress?.emailAddress ?? '',
           user.firstName ?? '',
@@ -49,13 +51,14 @@ export function FirestoreSyncProvider({ children }: PropsWithChildren) {
       : null;
 
   useEffect(() => {
-    if (!syncKey || !user || result?.key === syncKey) {
+    if (!syncKey || !session || result?.key === syncKey) {
       return;
     }
 
     let isCancelled = false;
 
-    syncClerkUserToFirestore(user)
+    session.getToken()
+      .then(syncClerkUserToFirestore)
       .then(() => {
         if (isCancelled) return;
         setResult({ key: syncKey, status: 'synced', error: null });
@@ -70,7 +73,7 @@ export function FirestoreSyncProvider({ children }: PropsWithChildren) {
     return () => {
       isCancelled = true;
     };
-  }, [syncKey, user, result?.key]);
+  }, [syncKey, session, result?.key]);
 
   const retry = useCallback(() => {
     setAttempt((prev) => prev + 1);
