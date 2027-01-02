@@ -1,7 +1,7 @@
 import { useClerk, useSignIn, useSignUp } from '@clerk/expo';
 import { useSSO } from '@clerk/expo/experimental';
 import { useHostedAuth } from '@clerk/expo/hosted-auth';
-import Constants, { ExecutionEnvironment } from 'expo-constants';
+import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -53,15 +53,18 @@ export function useSocialAuth({ mode, onError }: UseSocialAuthOptions) {
         return;
       }
 
-      const isExpoGo =
-        Constants.appOwnership === 'expo' ||
-        Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
       const expoGoHost = Constants.expoGoConfig?.debuggerHost;
-      const redirectUrl =
-        isExpoGo && expoGoHost
-          ? `exp://${expoGoHost}/--/sso-callback`
-          : Linking.createURL('sso-callback');
-      console.log('[Google SSO] isExpoGo:', isExpoGo, 'redirectUrl:', redirectUrl);
+      const redirectUrl = expoGoHost
+        ? `exp://${expoGoHost}/--/sso-callback`
+        : Linking.createURL('sso-callback');
+      console.log(
+        '[Google SSO] env:',
+        Constants.executionEnvironment,
+        'expoGoHost:',
+        expoGoHost,
+        'redirectUrl:',
+        redirectUrl,
+      );
 
       const { createdSessionId, authSessionResult, signIn: ssoSignIn, signUp: ssoSignUp } = await startSSOFlow({
         strategy: 'oauth_google',
