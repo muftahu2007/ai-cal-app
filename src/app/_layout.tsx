@@ -4,6 +4,8 @@ import { SplashScreen, Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
+import { FirestoreSyncProvider } from '@/hooks/useSyncUserToFirestore';
+
 SplashScreen.preventAutoHideAsync();
 
 const rawPublishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
@@ -45,8 +47,10 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <StatusBar style="light" />
-      <RootNavigator />
+      <FirestoreSyncProvider>
+        <StatusBar style="auto" />
+        <RootNavigator />
+      </FirestoreSyncProvider>
     </ClerkProvider>
   );
 }

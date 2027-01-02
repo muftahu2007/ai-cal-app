@@ -1,12 +1,12 @@
-import { useClerk, useSignIn } from '@clerk/expo';
-import { useHostedAuth } from '@clerk/expo/hosted-auth';
+import { useSignIn } from '@clerk/expo';
 import { Link, type Href, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AuthErrorBanner, OrDivider, PrimaryButton, SecondaryButton } from '@/components/auth/AuthButtons';
 import { AuthField } from '@/components/auth/AuthField';
 import { AuthScreenLayout } from '@/components/auth/AuthScreenLayout';
+import { useSocialAuth } from '@/hooks/useSocialAuth';
 import { getClerkErrorMessage } from '@/lib/clerkErrors';
 
 /**
@@ -14,19 +14,23 @@ import { getClerkErrorMessage } from '@/lib/clerkErrors';
  */
 export default function SignInScreen() {
   const { signIn } = useSignIn();
-  const { redirectToSignIn } = useClerk();
-  const { startHostedAuth } = useHostedAuth();
   const router = useRouter();
 
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isHostedLoading, setIsHostedLoading] = useState(false);
   const completedCredentialsRef = useRef<{ email: string; password: string } | null>(null);
 
+  const { isGoogleLoading, handleGoogleAuth } = useSocialAuth({
+    mode: 'sign-in',
+    onError: setErrorMessage,
+  });
+
+  const isAnySocialLoading = isGoogleLoading;
+
   const handleSignIn = async () => {
-    if (!signIn || isSubmitting) return;
+    if (!signIn || isSubmitting || isAnySocialLoading) return;
 
     const trimmedEmail = emailAddress.trim();
     if (!trimmedEmail || !password) {
@@ -89,36 +93,16 @@ export default function SignInScreen() {
     }
   };
 
-  const handleHostedSignIn = async () => {
-    if (isHostedLoading || isSubmitting) return;
-
-    setErrorMessage(null);
-    setIsHostedLoading(true);
-
-    try {
-      if (Platform.OS === 'web') {
-        await redirectToSignIn();
-        return;
-      }
-      await startHostedAuth({ mode: 'sign-in' });
-    } catch (err) {
-      setErrorMessage(getClerkErrorMessage(err, 'Browser sign-in was cancelled or failed.'));
-    } finally {
-      setIsHostedLoading(false);
-    }
-  };
-
   return (
     <AuthScreenLayout
-      title="Welcome back"
-      subtitle="Sign in to track your daily meals, macros, and AI calorie insights.">
+      title="Welcome Back"
+      subtitle="Sign in to continue your journey">
       <AuthErrorBanner message={errorMessage} />
 
       <AuthField
-        label="Email"
         value={emailAddress}
         onChangeText={setEmailAddress}
-        placeholder="you@example.com"
+        placeholder="Email Address"
         autoCapitalize="none"
         autoComplete="email"
         keyboardType="email-address"
@@ -127,10 +111,9 @@ export default function SignInScreen() {
       />
 
       <AuthField
-        label="Password"
         value={password}
         onChangeText={setPassword}
-        placeholder="Enter your password"
+        placeholder="Password"
         isPassword
         autoCapitalize="none"
         autoComplete="password"
@@ -143,23 +126,24 @@ export default function SignInScreen() {
         label="Sign In"
         onPress={handleSignIn}
         loading={isSubmitting}
-        disabled={isHostedLoading}
+        disabled={isAnySocialLoading}
       />
 
       <OrDivider />
 
       <SecondaryButton
-        label="Continue with Browser / Social"
-        onPress={handleHostedSignIn}
-        loading={isHostedLoading}
+        label="Sign in with Google"
+        onPress={handleGoogleAuth}
+        loading={isGoogleLoading}
         disabled={isSubmitting}
+        showGoogleBadge
       />
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>Don&apos;t have an account? </Text>
         <Link href="./sign-up" asChild>
           <Pressable hitSlop={8}>
-            <Text style={styles.footerLink}>Sign up</Text>
+            <Text style={styles.footerLink}>Sign Up</Text>
           </Pressable>
         </Link>
       </View>
@@ -172,14 +156,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    marginTop: 6,
+    marginTop: 8,
   },
   footerText: {
-    color: '#94A3B8',
+    color: '#64748B',
     fontSize: 14,
   },
   footerLink: {
-    color: '#6EE7B7',
+    color: '#007AFF',
     fontSize: 14,
     fontWeight: '700',
   },
